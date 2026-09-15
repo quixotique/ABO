@@ -124,6 +124,8 @@ def print_calendar_report(result):
             notes.append('long service leave')
         elif day.is_personal_leave:
             notes.append('personal leave')
+        elif day.is_birthday_leave:
+            notes.append('birthday leave')
         elif day.paid_minutes == 0:
             notes.append('unpaid leave')
         reported_minutes = [day.reported[k].sum_labels() if k in day.reported else None for k in reportkeys]
@@ -398,6 +400,7 @@ class Day(object):
         self.is_annual_leave = False
         self.is_long_service_leave = False
         self.is_personal_leave = False
+        self.is_birthday_leave = False
         self.is_weekend = False
         self.paid_minutes = None
         self.logged = TotalMinutes()
@@ -426,6 +429,7 @@ class Day(object):
         day.is_annual_leave = 'annual' in comment
         day.is_long_service_leave = 'long service' in comment
         day.is_personal_leave = 'sick' in comment or 'personal' in comment
+        day.is_birthday_leave = 'birthday' in comment
         day.is_weekend = day.date.weekday() >= 5
         day.paid_minutes = 0 if day.is_weekend or 'without pay' in comment or 'unpaid' in comment else None
         cursor.advance()
@@ -475,7 +479,7 @@ class Result(object):
         if day.paid_minutes:
             self.days_paid += 1
         if not (day.is_pubhol or day.is_annual_leave or day.is_personal_leave or
-                day.is_long_service_leave or day.is_weekend):
+                day.is_birthday_leave or day.is_long_service_leave or day.is_weekend):
             self.days_working += 1
         if day.logged:
             self.days_logged += 1
