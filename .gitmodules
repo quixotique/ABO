@@ -7,3 +7,6 @@
 [submodule "lib/docopt-ng"]
 	path = lib/docopt-ng
 	url = git@github.com:jazzband/docopt-ng.git
+[submodule "lib/mailerlite-python"]
+	path = lib/mailerlite-python
+	url = git@github.com:mailerlite/mailerlite-python.git
