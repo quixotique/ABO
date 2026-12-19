@@ -2,6 +2,7 @@
 # Copyright 2013-2014 Andrew Bettison
 
 r'''Usage:
+    abo clean [-Dn] [<count>]
     abo list [-Ds] [<count>]
     abo get [-D] <email>...
     abo -h | --help
@@ -70,6 +71,9 @@ class Options:
                 func = globals().get('action_' + word)
                 if callable(func): return func
         fatal('unknown action: %s' % sys.argv[1])
+
+def action_clean(options: Options, ml: mailerlite.Client):
+    ml.clean_subscriber_names(limit=options.count)
 
 def action_list(options: Options, ml: mailerlite.Client):
     subscribers = ml.get_subscribers(limit=options.count)

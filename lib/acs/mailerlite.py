@@ -46,26 +46,34 @@ def clean_email(text):
     return text
 
 re_hyphen = re.compile(r' *(- *)+')
-re_preserve_name = re.compile(r'Le[A-Z][a-z]+')
+re_preserve_name = re.compile(r'(Le|Di)[A-Z][a-z]+')
 
 def clean_name(text):
-    def fixword(word):
+    if text is None:
+        return None
+    def fixpart(word, is_last):
         word = ''.join(c for c in word if not c.isdigit())
         word = word.strip()
-        if word in ('BJ', 'OAM', 'AO', 'TEST'):
+        if word in ('BJ', 'PP', 'OAM', 'AO', 'QC', 'ACS', 'ASO', 'TEST'):
             return word
+        if word.startswith('MacQ'):
+            return word[:3] + word[3:].capitalize()
         word = word.capitalize()
-        if word in ('Van', 'Der', 'De', 'La', 'Le'):
+        if not is_last and word in ('Van', 'Von', 'Der', 'De', 'La', 'Le'):
             return word.lower()
-        if word.startswith('Mc') or (len(word) > 2 and word[1] in "'’´"):
+        if word[:2] in ('Mc',) or (len(word) > 2 and word[1] in "'’´"):
             return word[:2] + word[2:].capitalize()
         return word
-    def fixname(name):
-        if name == 'and': return '&'
+    def fixword(name, is_last):
+        if not is_last and name == 'and': return '&'
+        if name.startswith('(') and name.endswith(')'):
+            return '(' + fixword(name[1:-1], is_last) + ')'
         if re_preserve_name.fullmatch(name): return name
-        return '-'.join(filter(len, (fixword(w) for w in name.split('-'))))
+        parts = list(filter(len, name.split('-')))
+        return '-'.join(fixpart(parts[i], is_last and i == len(parts) - 1) for i in range(len(parts)))
     text = re_hyphen.sub('-', text)
-    return ' '.join(filter(len, (fixname(w) for w in text.split())))
+    words = list(text.split())
+    return ' '.join(filter(len, (fixword(words[i], i == len(words) - 1) for i in range(len(words)))))
 
 class SubscriberDataset:
     '''A Subscriber Dataset contains a set of Subscriber objects indexed by email address.
@@ -309,17 +317,21 @@ class Client:
         return subscribers
 
     def clean_subscriber_names(self, limit=None):
-        self.get_all_subscribers()
-        count = 0
-        clean_cache = self.cache.copy().clean()
+        self.get_subscribers(limit)
+        clean_count = 0
+        unchanged_count = 0
+        clean_cache = self.cache.clean()
         for email in sorted(self.cache.subscriber_by_email):
             subscriber = self.cache.subscriber_by_email[email]
             if subscriber is not None:
-                clean_subscriber = self.cache.subscriber_by_email[email]
+                clean_subscriber = clean_cache.subscriber_by_email[email]
                 if subscriber != clean_subscriber:
-                    count += 1
-                    if limit and count > limit: break
+                    clean_count += 1
+                    if limit and clean_count > limit: break
                     self.update_subscriber(clean_subscriber)
+                else:
+                    unchanged_count += 1
+        logging.info(f'cleaned {clean_count}, unchanged {unchanged_count}')
 
     def create_update_subscribers(self, dataset_to_create, limit=None):
         self.get_all_subscribers()
