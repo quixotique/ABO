@@ -158,6 +158,7 @@ main() {
                 --log-file="$new_log_tmp" \
                 --exclude '/lost+found' \
                 --filter="dir-merge,- .rsync-backup-exclude" \
+                --insecure-links \
                 --delete --delete-excluded \
                 "${opts[@]}" "${pw_opts[@]}" "${OPTS_RSYNC[@]}" "$src/" "$dst/" \
                 <<<"$PASSWORD"
